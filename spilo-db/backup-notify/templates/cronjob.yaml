@@ -18,6 +18,14 @@ data:
     # Set DRY_RUN=1 to print the request body instead of sending it.
     set -uo pipefail
 
+    # OpenShift runs the pod as a random UID with no /etc/passwd entry, and wal-g
+    # fails with "user: unknown userid". Map the image's postgres user to the
+    # runtime UID, as Spilo's own /launch.sh does (/etc/passwd is group-writable).
+    if ! whoami >/dev/null 2>&1; then
+      sed -e "s/^postgres:x:[^:]*:[^:]*:/postgres:x:$(id -u):$(id -g):/" /etc/passwd > /tmp/passwd \
+        && cat /tmp/passwd > /etc/passwd
+    fi
+
     if [ -z "$(echo "${NOTIFY_RECIPIENTS:-}" | tr -d ' ,')" ]; then
       echo "ERROR: NOTIFY_RECIPIENTS is empty - add addresses to the NOTIFY_RECIPIENTS key of the Notify secret"
       exit 3
