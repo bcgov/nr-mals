@@ -52,6 +52,11 @@ on:
         description: Paths used to trigger a database deployment; e.g. ('charts/crunchy/')
         required: false
         type: string
+      backup_notify:
+        description: Also deploy the database backup notification CronJob (spilo-db/backup-notify) for this environment
+        default: false
+        required: false
+        type: boolean
 
       ### Usually a bad idea / not recommended
       timeout-minutes:
@@ -178,3 +183,15 @@ jobs:
 
             # Completed pod cleanup
             oc delete po --field-selector=status.phase==Succeeded || true
+
+      # Runs in the same job as the app deploy, so one environment approval covers both
+      - name: Backup Notification Deploy
+        if: inputs.backup_notify && inputs.environment != ''
+        uses: bcgov/action-oc-runner@10033668ef4374d9bb78149faa73e4ccda0e93dd # v1.2.3
+        with:
+          oc_namespace: ${{ secrets.oc_namespace }}
+          oc_token: ${{ secrets.oc_token }}
+          oc_server: ${{ vars.oc_server }}
+          ref: ${{ github.ref }}
+          commands: |
+            bash spilo-db/backup-notify/deploy.sh ${{ inputs.environment }}
