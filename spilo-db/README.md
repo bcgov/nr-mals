@@ -75,17 +75,14 @@ The email uses a stored Notify template (ID `09757613-f9fb-401e-adf4-520f347431b
 
 #### Deployment
 
-The GitHub Actions workflow **Backup Notification** (`.github/workflows/backup-notify.yml`) deploys the chart:
+The chart is deployed with the app by the **Merge** workflow (`.github/workflows/merge.yml`). The app deploy job for test and prod also runs [backup-notify/deploy.sh](backup-notify/deploy.sh), so the single environment approval covers both. PR deployments don't deploy it.
 
-- **On merge to master** with changes under `spilo-db/backup-notify/`: dev, then test, then prod. Test and prod need approval, as for app deployments.
-- **Manually:** Actions → Backup Notification → Run workflow, then choose the environment.
+Dev isn't part of the Merge workflow (dev only gets PR deployments), so deploy dev by hand, logged in to the 30245e-dev project:
 
-The workflow only deploys `spilo-db/backup-notify`, never the Spilo database chart. It stops if the `mals-backup-notify` secret is missing.
+    oc project 30245e-dev
+    spilo-db/backup-notify/deploy.sh dev
 
-To deploy by hand instead:
-
-    cd spilo-db/backup-notify
-    helm upgrade --install mals-backup-notify . -n 30245e-<env> -f values-<env>.yaml
+`deploy.sh` stops if the current project doesn't match the environment, or if the `mals-backup-notify` secret is missing. It only deploys `spilo-db/backup-notify`, never the Spilo database chart. A missing secret also fails the app deploy job, so create the secret before the first deploy to a new environment.
 
 Changing the schedule, the 2-hour limit or the script means changing this chart and deploying it. Recipients and the API key don't (see above).
 

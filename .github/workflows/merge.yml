@@ -31,6 +31,7 @@ jobs:
     with:
       environment: test
       db_user: appproxy # appproxy is the user which works with pgbouncer.
+      backup_notify: true
       tag: ${{ inputs.tag }}
 
   tests:
@@ -48,6 +49,7 @@ jobs:
     with:
       environment: prod
       db_user: appproxy # appproxy is the user which works with pgbouncer.
+      backup_notify: true
       params:
         --set backend.deploymentStrategy=RollingUpdate
         --set frontend.deploymentStrategy=RollingUpdate
