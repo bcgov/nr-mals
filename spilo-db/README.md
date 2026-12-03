@@ -45,16 +45,17 @@ The email includes the backup name, finish time, size and the number of backups 
 
 The chart is in [backup-notify/](backup-notify/). All environments send through Notify's production environment.
 
-#### Recipients and API key
+#### Recipients, API key and template ID
 
-Recipients and the Notify API key are in a secret named `mals-backup-notify` in each namespace. This chart doesn't create the secret; it is managed by hand:
+The recipients, the Notify API key and the email template ID are in a secret named `mals-backup-notify` in each namespace. This chart doesn't create the secret; it is managed by hand:
 
 | Key | Value |
 |---|---|
 | `NOTIFY_API_KEY` | BC Notify API key |
 | `NOTIFY_RECIPIENTS` | Comma-separated email addresses, e.g. `a@gov.bc.ca,b@gov.bc.ca` |
+| `NOTIFY_TEMPLATE_ID` | Notify email template ID, currently `09757613-f9fb-401e-adf4-520f347431ba` |
 
-The job reads the secret each time it runs, so **changing recipients or the key takes effect on the next run, with no deployment**. To replace the recipient list:
+The job reads the secret each time it runs, so **changing any of these takes effect on the next run, with no deployment**. For example, to replace the recipient list:
 
     oc patch secret mals-backup-notify -n 30245e-<env> --type merge \
       -p '{"stringData":{"NOTIFY_RECIPIENTS":"a@gov.bc.ca,b@gov.bc.ca"}}'
@@ -66,12 +67,13 @@ To create the secret in a new environment (prompts for the key without echoing i
     read -rs "NOTIFY_API_KEY?Notify API key: "; echo
     oc create secret generic mals-backup-notify -n 30245e-<env> \
       --from-literal=NOTIFY_API_KEY="$NOTIFY_API_KEY" \
-      --from-literal=NOTIFY_RECIPIENTS='a@gov.bc.ca'
+      --from-literal=NOTIFY_RECIPIENTS='a@gov.bc.ca' \
+      --from-literal=NOTIFY_TEMPLATE_ID='09757613-f9fb-401e-adf4-520f347431ba'
     unset NOTIFY_API_KEY
 
 #### Email template
 
-The email uses a stored Notify template (ID `09757613-f9fb-401e-adf4-520f347431ba`, mustache engine). A copy of the subject, body and parameters is in [backup-notify/notify-template.md](backup-notify/notify-template.md). Edits made to the template in Notify take effect on the next run; keep the copy in this repo in step.
+The email uses a stored Notify template (mustache engine). Its ID is in the `NOTIFY_TEMPLATE_ID` key of the secret, so switching to a different template needs no deployment. A copy of the subject, body and parameters is in [backup-notify/notify-template.md](backup-notify/notify-template.md). Edits made to the template in Notify take effect on the next run; keep the copy in this repo in step.
 
 #### Deployment
 
