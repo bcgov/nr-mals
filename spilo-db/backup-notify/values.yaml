@@ -30,11 +30,11 @@ spilo:
 
 notify:
   url: https://notify.digital.gov.bc.ca
-  templateId: 09757613-f9fb-401e-adf4-520f347431ba
-  # Existing secret (created manually, not by this chart) with two keys:
-  #   NOTIFY_API_KEY     - the BC Notify API key
-  #   NOTIFY_RECIPIENTS  - comma-separated email addresses
-  # Both are read each time the job runs, so changes need no redeploy.
+  # Existing secret (created manually, not by this chart) with three keys:
+  #   NOTIFY_API_KEY      - the BC Notify API key
+  #   NOTIFY_RECIPIENTS   - comma-separated email addresses
+  #   NOTIFY_TEMPLATE_ID  - the Notify email template ID
+  # All are read each time the job runs, so changes need no redeploy.
   secretName: mals-backup-notify
 
 resources:

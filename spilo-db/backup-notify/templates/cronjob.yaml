@@ -146,10 +146,13 @@ spec:
               value: {{ .Release.Namespace | quote }}
             - name: NOTIFY_URL
               value: {{ .Values.notify.url | quote }}
-            - name: NOTIFY_TEMPLATE_ID
-              value: {{ .Values.notify.templateId | quote }}
             # Read from the secret at the start of every run, so editing the secret
             # changes the next email without redeploying anything.
+            - name: NOTIFY_TEMPLATE_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.notify.secretName }}
+                  key: NOTIFY_TEMPLATE_ID
             - name: NOTIFY_API_KEY
               valueFrom:
                 secretKeyRef:

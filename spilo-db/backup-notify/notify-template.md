@@ -3,6 +3,7 @@ BC Notify email template for the Spilo backup notification CronJob
 (spilo-db/backup-notify/templates/cronjob.yaml).
 
 Template ID: 09757613-f9fb-401e-adf4-520f347431ba
+             (set in the NOTIFY_TEMPLATE_ID key of the mals-backup-notify secret)
 Engine:      mustache
 Body type:   markdown
 
