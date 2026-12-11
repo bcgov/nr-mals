@@ -381,6 +381,7 @@ model mal_licence {
   mal_dairy_farm_trailer                                                                     mal_dairy_farm_trailer[]
   mal_fur_farm_inventory                                                                     mal_fur_farm_inventory[]
   mal_game_farm_inventory                                                                    mal_game_farm_inventory[]
+  mal_licence_attachment                                                                     mal_licence_attachment[]
   mal_licence_comment                                                                        mal_licence_comment[]
   mal_licence_parent_child_xref_mal_licenceTomal_licence_parent_child_xref_child_licence_id  mal_licence_parent_child_xref[] @relation("mal_licenceTomal_licence_parent_child_xref_child_licence_id")
   mal_licence_parent_child_xref_mal_licenceTomal_licence_parent_child_xref_parent_licence_id mal_licence_parent_child_xref[] @relation("mal_licenceTomal_licence_parent_child_xref_parent_licence_id")
@@ -397,6 +398,23 @@ model mal_licence {
   @@index([region_id], map: "mal_lic_region_id_idx")
   @@index([regional_district_id], map: "mal_lic_regional_district_id_idx")
   @@index([status_code_id], map: "mal_lic_status_code_id_idx")
+}
+
+model mal_licence_attachment {
+  id               Int         @id @default(autoincrement())
+  licence_id       Int
+  title            String      @db.VarChar(256)
+  file_name        String      @db.VarChar(255)
+  mime_type        String      @default("application/pdf") @db.VarChar(100)
+  file_size        Int
+  document_binary  Bytes
+  create_userid    String      @db.VarChar(63)
+  create_timestamp DateTime    @db.Timestamp(6)
+  update_userid    String      @db.VarChar(63)
+  update_timestamp DateTime    @db.Timestamp(6)
+  mal_licence      mal_licence @relation(fields: [licence_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "licatt_lic_fk")
+
+  @@index([licence_id], map: "mal_licatt_licence_id_idx")
 }
 
 model mal_licence_comment {
