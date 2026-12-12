@@ -7,6 +7,7 @@ import lookupsReducer from "../features/lookups/lookupsReducer";
 import configReducer from "../features/config/configSlice";
 import searchReducer from "../features/search/searchSlice";
 import commentsReducer from "../features/comments/commentsSlice";
+import attachmentsReducer from "../features/attachments/attachmentsSlice";
 import certificatesReducer from "../features/documents/certificatesSlice";
 import renewalsReducer from "../features/documents/renewalsSlice";
 import dairyNoticesReducer from "../features/documents/dairyNoticesSlice";
@@ -25,6 +26,7 @@ const reducer = {
   dairyNotices: dairyNoticesReducer,
   dairyTankNotices: dairyTankNoticesReducer,
   comments: commentsReducer,
+  attachments: attachmentsReducer,
   inspections: inspectionsReducer,
   trailerinspections: trailerInspectionsReducer,
   licences: licencesReducer,

@@ -1,0 +1,15 @@
+.attachments-table {
+  td {
+    vertical-align: middle;
+  }
+
+  .attachment-title,
+  .attachment-file-name {
+    word-break: break-word;
+  }
+
+  .btn-link {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
