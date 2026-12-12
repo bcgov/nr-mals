@@ -39,6 +39,7 @@ import {
 } from "./constants";
 
 import Comments from "../comments/Comments";
+import Attachments from "../attachments/Attachments";
 
 import "./ViewLicencePage.scss";
 import {
@@ -110,6 +111,7 @@ export default function ViewLicencePage() {
             <AssociatedLicences licence={licence} />
           </>
         ) : null}
+        <Attachments licence={licence.data} />
         <Comments licence={licence.data} />
       </>
     );

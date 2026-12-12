@@ -12,6 +12,9 @@ const { version: pkgVersion } = require("../package.json");
 
 const appRouter = require("./routes/v1");
 const { Error, Log, getGitRevision } = require("./utilities/util");
+const {
+  getMaxSizeMb: getAttachmentMaxSizeMb,
+} = require("./utilities/attachments");
 
 const apiRouter = express.Router();
 const state = {
@@ -99,6 +102,7 @@ apiRouter.use("/v1/config", (req, res) => {
     environment: process.env.ENVIRONMENT_LABEL || "dev",
     nodeVersion: process.version,
     version: process.env.npm_package_version || pkgVersion,
+    attachmentMaxSizeMb: getAttachmentMaxSizeMb(),
   };
   return res.send(response);
 });

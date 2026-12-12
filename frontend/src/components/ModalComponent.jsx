@@ -6,6 +6,7 @@ import ConfirmationModal, { CONFIRMATION } from "../modals/ConfirmationModal";
 import AddressModal, { ADDRESS } from "../modals/AddressModal";
 import PhoneNumberModal, { PHONE } from "../modals/PhoneNumberModal";
 import CommentModal, { COMMENT } from "../modals/CommentModal";
+import AttachmentModal, { ATTACHMENT } from "../modals/AttachmentModal";
 import LicenceSearchModal, {
   LICENCE_SEARCH,
 } from "../modals/LicenceSearchModal";
@@ -32,6 +33,7 @@ const MODAL_COMPONENTS = {
   [ADDRESS]: AddressModal,
   [PHONE]: PhoneNumberModal,
   [COMMENT]: CommentModal,
+  [ATTACHMENT]: AttachmentModal,
   [LICENCE_SEARCH]: LicenceSearchModal,
   [DAIRY_TEST_HISTORY_SEARCH]: DairyTestHistoryModal,
   [USER]: UserModal,

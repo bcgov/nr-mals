@@ -12,6 +12,7 @@ const trailersRouter = require("./trailers");
 const regionalDistrictsRouter = require("./regionalDistricts");
 const regionsRouter = require("./regions");
 const commentsRouter = require("./comments");
+const attachmentsRouter = require("./attachments");
 const licenceSpeciesRouter = require("./licenceSpecies");
 const slaughterhouseSpeciesRouter = require("./slaughterhouseSpecies");
 const documentsRouter = require("./documents");
@@ -52,6 +53,7 @@ router.get("/", (_req, res) => {
       "/regions",
       "/config",
       "/comments",
+      "/attachments",
       "/licence-species",
       "/slaughterhouse-species",
       "/documents",
@@ -143,6 +145,16 @@ router.use(
     constants.SYSTEM_ROLES.SYSTEM_ADMIN,
   ]),
   commentsRouter.router
+);
+router.use(
+  "/attachments",
+  roleValidation([
+    constants.SYSTEM_ROLES.READ_ONLY,
+    constants.SYSTEM_ROLES.USER,
+    constants.SYSTEM_ROLES.INSPECTOR,
+    constants.SYSTEM_ROLES.SYSTEM_ADMIN,
+  ]),
+  attachmentsRouter
 );
 router.use(
   "/licence-species",
