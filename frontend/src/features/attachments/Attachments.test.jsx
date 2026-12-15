@@ -1,7 +1,13 @@
 import React from "react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 import Api from "../../utilities/api.ts";
 import appReducer, { fetchCurrentUser } from "../../app/appSlice";
@@ -9,9 +15,11 @@ import configReducer from "../config/configSlice";
 import attachmentsReducer from "./attachmentsSlice";
 import ModalComponent from "../../components/ModalComponent";
 import { SYSTEM_ROLES } from "../../utilities/constants";
+import { createDownload } from "../../utilities/downloading";
 import Attachments from "./Attachments";
 
 jest.mock("react-datepicker/dist/react-datepicker.css", () => ({}));
+jest.mock("../../utilities/downloading", () => ({ createDownload: jest.fn() }));
 jest.mock("../../utilities/api.ts", () => ({
   __esModule: true,
   default: {
@@ -45,10 +53,13 @@ const renderAs = (roleId) => {
     },
     middleware: (getDefault) => getDefault({ serializableCheck: false }),
   });
-  store.dispatch({ type: fetchCurrentUser.fulfilled.type, payload: { roleId } });
+  store.dispatch({
+    type: fetchCurrentUser.fulfilled.type,
+    payload: { roleId },
+  });
   render(
     <Provider store={store}>
-      <Attachments licence={{ id: 10 }} />
+      <Attachments licenceId={10} />
       <ModalComponent />
     </Provider>
   );
@@ -84,7 +95,9 @@ describe("Attachments", () => {
     renderAs(roleId);
     await screen.findByText("Inspection report");
 
-    expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Download" })
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Upload PDF" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Replace" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
@@ -97,7 +110,9 @@ describe("Attachments", () => {
     renderAs(roleId);
     await screen.findByText("Inspection report");
 
-    expect(screen.getByRole("button", { name: "Upload PDF" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Upload PDF" })
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
@@ -153,11 +168,103 @@ describe("Attachments", () => {
       target: { value: "Big" },
     });
     fireEvent.change(within(dialog).getByLabelText("PDF file"), {
-      target: { files: [new File(["%PDF"], "big.pdf", { type: "application/pdf" })] },
+      target: {
+        files: [new File(["%PDF"], "big.pdf", { type: "application/pdf" })],
+      },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Upload" }));
 
     expect(await screen.findByText("413: Too big")).toBeInTheDocument();
     expect(screen.getByText("Inspection report")).toBeInTheDocument();
+  });
+
+  test("replaces a file through the dialog", async () => {
+    const revised = { ...report, title: "Revised report", fileName: "new.pdf" };
+    Api.put.mockResolvedValue({ data: [revised] });
+    renderAs(SYSTEM_ROLES.INSPECTOR);
+    await screen.findByText("Inspection report");
+
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("Title")).toHaveValue(
+      "Inspection report"
+    );
+    fireEvent.change(within(dialog).getByLabelText("Title"), {
+      target: { value: "Revised report" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("New PDF file"), {
+      target: {
+        files: [new File(["%PDF-1.4"], "new.pdf", { type: "application/pdf" })],
+      },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
+
+    expect(await screen.findByText("Revised report")).toBeInTheDocument();
+    const [url, formData] = Api.put.mock.calls[0];
+    expect(url).toBe("attachments/1");
+    expect(formData.get("title")).toBe("Revised report");
+    expect(formData.get("file").name).toBe("new.pdf");
+  });
+
+  test("shows the file name in the delete confirmation", async () => {
+    renderAs(SYSTEM_ROLES.SYSTEM_ADMIN);
+    await screen.findByText("Inspection report");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(dialog).toHaveTextContent(
+      "Delete Inspection report (scan.pdf)? This cannot be undone."
+    );
+  });
+
+  test("downloads the PDF with its file name", async () => {
+    const blob = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    let finish;
+    const get = jest.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ data: blob });
+        })
+    );
+    Api.getApiInstance.mockReturnValue({ get });
+    renderAs(SYSTEM_ROLES.READ_ONLY);
+    await screen.findByText("Inspection report");
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    // While it downloads the button can't be clicked again.
+    const busyButton = await screen.findByRole("button", {
+      name: "Downloading...",
+    });
+    expect(busyButton).toBeDisabled();
+    expect(get).toHaveBeenCalledWith(
+      "attachments/1/download",
+      expect.objectContaining({ responseType: "blob" })
+    );
+
+    finish();
+    expect(
+      await screen.findByRole("button", { name: "Download" })
+    ).toBeEnabled();
+    expect(createDownload).toHaveBeenCalledWith(blob, "scan.pdf");
+  });
+
+  test("shows an error when a download fails", async () => {
+    Api.getApiInstance.mockReturnValue({
+      get: jest.fn().mockRejectedValue(new Error("Network Error")),
+    });
+    renderAs(SYSTEM_ROLES.READ_ONLY);
+    await screen.findByText("Inspection report");
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    expect(
+      await screen.findByText("Could not download scan.pdf.")
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Download" })).toBeEnabled()
+    );
+    expect(createDownload).not.toHaveBeenCalled();
   });
 });

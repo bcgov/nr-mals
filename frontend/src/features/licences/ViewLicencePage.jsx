@@ -111,7 +111,7 @@ export default function ViewLicencePage() {
             <AssociatedLicences licence={licence} />
           </>
         ) : null}
-        <Attachments licence={licence.data} />
+        <Attachments licenceId={licence.data.id} />
         <Comments licence={licence.data} />
       </>
     );
