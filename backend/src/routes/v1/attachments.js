@@ -30,8 +30,22 @@ const EDIT_ROLES = [
   constants.SYSTEM_ROLES.INSPECTOR,
 ];
 
+const ATTACHMENT_NOT_FOUND = "The requested attachment could not be found.";
+const LICENCE_NOT_FOUND = "The requested licence could not be found.";
+
 function sendError(res, code, description) {
   return res.status(code).send({ code, description });
+}
+
+// Error handler for routes that update or delete an attachment by id. Prisma
+// throws P2025 when the row does not exist (e.g. someone else just deleted it).
+function attachmentErrorHandler(res, next) {
+  return (error) => {
+    if (error && error.code === "P2025") {
+      return sendError(res, 404, ATTACHMENT_NOT_FOUND);
+    }
+    return next(error);
+  };
 }
 
 // roleValidation reports a failed role check by passing a string to next(),
@@ -91,44 +105,32 @@ async function fetchAttachments(client, licenceId) {
 }
 
 // List attachment details for a licence (no file contents).
-router.get("/licence/:licenceId(\\d+)", async (req, res, next) => {
+router.get("/licence/:licenceId(\\d+)", (req, res, next) => {
   const licenceId = parseInt(req.params.licenceId, 10);
-  try {
-    await withPrisma(async (client) =>
-      res.send(await fetchAttachments(client, licenceId))
-    );
-  } catch (error) {
-    next(error);
-  }
+  return withPrisma(async (client) =>
+    res.send(await fetchAttachments(client, licenceId))
+  ).catch(next);
 });
 
 // Download one attachment's PDF.
-router.get("/:id(\\d+)/download", async (req, res, next) => {
+router.get("/:id(\\d+)/download", (req, res, next) => {
   const id = parseInt(req.params.id, 10);
-  try {
-    await withPrisma(async (client) => {
-      const record = await client.mal_licence_attachment.findUnique({
-        where: { id },
-        select: { file_name: true, mime_type: true, document_binary: true },
-      });
-      if (record === null) {
-        return sendError(
-          res,
-          404,
-          "The requested attachment could not be found."
-        );
-      }
-      const contents = Buffer.from(record.document_binary);
-      res.set({
-        "Content-Type": record.mime_type || PDF_MIME_TYPE,
-        "Content-Length": contents.length,
-        "Content-Disposition": contentDisposition(record.file_name),
-      });
-      return res.send(contents);
+  return withPrisma(async (client) => {
+    const record = await client.mal_licence_attachment.findUnique({
+      where: { id },
+      select: { file_name: true, mime_type: true, document_binary: true },
     });
-  } catch (error) {
-    next(error);
-  }
+    if (record === null) {
+      return sendError(res, 404, ATTACHMENT_NOT_FOUND);
+    }
+    const contents = Buffer.from(record.document_binary);
+    res.set({
+      "Content-Type": record.mime_type || PDF_MIME_TYPE,
+      "Content-Length": contents.length,
+      "Content-Disposition": contentDisposition(record.file_name),
+    });
+    return res.send(contents);
+  }).catch(next);
 });
 
 // Upload a new attachment to a licence. Multipart fields: file, title.
@@ -150,7 +152,7 @@ router.post(
         select: { id: true },
       });
       if (licence === null) {
-        return sendError(res, 404, "The requested licence could not be found.");
+        return sendError(res, 404, LICENCE_NOT_FOUND);
       }
 
       const audit = populateAuditColumnsCreate({}, new Date());
@@ -202,30 +204,19 @@ router.put(
     }
 
     return withPrisma(async (client) => {
-      const existing = await client.mal_licence_attachment.findUnique({
-        where: { id },
-        select: { licence_id: true },
-      });
-      if (existing === null) {
-        return sendError(
-          res,
-          404,
-          "The requested attachment could not be found."
-        );
-      }
-
       const audit = populateAuditColumnsUpdate({}, new Date());
-      await client.mal_licence_attachment.update({
+      const updated = await client.mal_licence_attachment.update({
         where: { id },
         data: {
           ...data,
           update_userid: audit.updatedBy,
           update_timestamp: audit.updatedOn,
         },
+        select: { licence_id: true },
       });
 
-      return res.send(await fetchAttachments(client, existing.licence_id));
-    }).catch(next);
+      return res.send(await fetchAttachments(client, updated.licence_id));
+    }).catch(attachmentErrorHandler(res, next));
   }
 );
 
@@ -236,22 +227,13 @@ router.delete(
   async (req, res, next) => {
     const id = parseInt(req.params.id, 10);
     return withPrisma(async (client) => {
-      const existing = await client.mal_licence_attachment.findUnique({
+      const deleted = await client.mal_licence_attachment.delete({
         where: { id },
         select: { licence_id: true },
       });
-      if (existing === null) {
-        return sendError(
-          res,
-          404,
-          "The requested attachment could not be found."
-        );
-      }
 
-      await client.mal_licence_attachment.delete({ where: { id } });
-
-      return res.send(await fetchAttachments(client, existing.licence_id));
-    }).catch(next);
+      return res.send(await fetchAttachments(client, deleted.licence_id));
+    }).catch(attachmentErrorHandler(res, next));
   }
 );
 

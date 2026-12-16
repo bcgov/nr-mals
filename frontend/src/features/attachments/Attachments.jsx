@@ -34,18 +34,20 @@ export const ATTACHMENT_EDIT_ROLES = [
   SYSTEM_ROLES.INSPECTOR,
 ];
 
-export default function Attachments({ licence }) {
+export default function Attachments({ licenceId }) {
   const dispatch = useDispatch();
   const attachments = useSelector(selectAttachments);
   const config = useSelector(selectConfig);
   const [downloadError, setDownloadError] = useState(null);
+  // Id of the attachment being downloaded, so its button can't be clicked twice.
+  const [downloadingId, setDownloadingId] = useState(null);
 
   const maxSizeMb = config.data.attachmentMaxSizeMb || DEFAULT_MAX_SIZE_MB;
 
   useEffect(() => {
-    dispatch(fetchAttachments(licence.id));
+    dispatch(fetchAttachments(licenceId));
     return () => dispatch(clearAttachments());
-  }, [dispatch, licence.id]);
+  }, [dispatch, licenceId]);
 
   const { data, status, error } = attachments;
   const busy = status === REQUEST_STATUS.PENDING;
@@ -55,7 +57,7 @@ export default function Attachments({ licence }) {
       openModal(
         ATTACHMENT,
         ({ title, file }) =>
-          dispatch(createAttachment({ licenceId: licence.id, title, file })),
+          dispatch(createAttachment({ licenceId, title, file })),
         { maxSizeMb },
         "md"
       )
@@ -88,8 +90,8 @@ export default function Attachments({ licence }) {
           modalTitle: "Delete attachment",
           modalContent: (
             <>
-              Delete <strong>{attachment.title}</strong> ({attachment.fileName}
-              )? This cannot be undone.
+              Delete <strong>{attachment.title}</strong>{" "}
+              {`(${attachment.fileName})? This cannot be undone.`}
             </>
           ),
           buttonLabels: { cancel: "Cancel", confirm: "Delete" },
@@ -101,11 +103,14 @@ export default function Attachments({ licence }) {
 
   const onDownload = async (attachment) => {
     setDownloadError(null);
+    setDownloadingId(attachment.id);
     try {
       const blob = await downloadAttachment(attachment.id);
       createDownload(blob, attachment.fileName);
     } catch (e) {
       setDownloadError(`Could not download ${attachment.fileName}.`);
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -151,9 +156,12 @@ export default function Attachments({ licence }) {
                 <Button
                   variant="link"
                   size="sm"
+                  disabled={downloadingId === attachment.id}
                   onClick={() => onDownload(attachment)}
                 >
-                  Download
+                  {downloadingId === attachment.id
+                    ? "Downloading..."
+                    : "Download"}
                 </Button>
                 <RenderOnRole roles={ATTACHMENT_EDIT_ROLES}>
                   <Button
@@ -213,5 +221,5 @@ export default function Attachments({ licence }) {
 }
 
 Attachments.propTypes = {
-  licence: PropTypes.object.isRequired,
+  licenceId: PropTypes.number.isRequired,
 };
