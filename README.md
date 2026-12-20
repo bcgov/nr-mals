@@ -5,6 +5,7 @@
 
 MALS is the single licensing application for BC's Animal Industry Branch. It replaced several separate licensing applications. Ministry staff use it to manage licences, sites, inspections and dairy test results for apiaries, dairy farms, game and fur farms, livestock dealers, slaughterhouses and more, and to generate certificates, renewal notices and reports.
 
+
 ## Contents
 
 - [Environments](#environments)
