@@ -1,6 +1,7 @@
 import React from "react";
 import { Form, Col, Alert } from "react-bootstrap";
 
+/* Component to display an access denied message */
 const AccessDenied = () => {
   return (
     <Form.Row>
