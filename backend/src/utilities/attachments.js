@@ -8,7 +8,7 @@ const PDF_MIME_TYPE = "application/pdf";
 const PDF_SIGNATURE = Buffer.from("%PDF-", "ascii");
 
 // Maximum upload size in MB, from ATTACHMENT_MAX_SIZE_MB. Falls back to the
-// default when unset or not a positive number.
+// default when unset or not a positive number
 function getMaxSizeMb(env = process.env) {
   const parsed = Number(env.ATTACHMENT_MAX_SIZE_MB);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_SIZE_MB;
