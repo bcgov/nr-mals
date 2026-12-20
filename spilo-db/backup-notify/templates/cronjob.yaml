@@ -96,7 +96,10 @@ data:
     if [ "${DRY_RUN:-}" = "1" ]; then
       echo "$BODY"
     else
-      HTTP_CODE=$(curl -sS --max-time 30 -o /tmp/notify-response.json -w '%{http_code}' \
+      # The Spilo image's CA list is frozen at build time and lacks newer roots, so
+      # also trust the cluster's list, which OpenShift keeps up to date.
+      cat /etc/ssl/certs/ca-certificates.crt /opt/trusted-ca/ca-bundle.crt > /tmp/ca-bundle.pem
+      HTTP_CODE=$(curl -sS --max-time 30 --cacert /tmp/ca-bundle.pem -o /tmp/notify-response.json -w '%{http_code}' \
         -X POST "${NOTIFY_URL%/}/api/v1/notifysimple/email" \
         -H "Content-Type: application/json" \
         -H "X-API-KEY: $NOTIFY_API_KEY" \
@@ -107,6 +110,16 @@ data:
 
     # Fail the Job on a failed backup so it is also visible in OpenShift.
     [ "$FAILED" = "false" ]
+---
+# OpenShift fills this in with the cluster's trusted CAs (key ca-bundle.crt) and
+# keeps it current. Leave out "data" so Helm doesn't overwrite it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-trusted-ca
+  labels:
+    {{- toYaml $labels | nindent 4 }}
+    config.openshift.io/inject-trusted-cabundle: "true"
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -188,7 +201,13 @@ spec:
             - name: script
               mountPath: /opt/backup-notify
               readOnly: true
+            - name: trusted-ca
+              mountPath: /opt/trusted-ca
+              readOnly: true
           volumes:
           - name: script
             configMap:
               name: {{ $name }}
+          - name: trusted-ca
+            configMap:
+              name: {{ $name }}-trusted-ca

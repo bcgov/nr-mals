@@ -96,7 +96,9 @@ Run the check now instead of waiting for the schedule:
     oc logs -f job/backup-notify-test -n 30245e-<env>
     oc delete job backup-notify-test -n 30245e-<env>
 
-A manual run more than 2 hours after the day's base backup reports FAILED; this is expected. A successful send logs `Notify responded HTTP 202`. If the pod doesn't start, check that the `mals-backup-notify` secret has both keys.
+A manual run more than 2 hours after the day's base backup reports FAILED; this is expected. A successful send logs `Notify responded HTTP 202`. If the pod doesn't start, check that the `mals-backup-notify` secret has all three keys.
+
+If the log shows `SSL certificate problem: unable to get local issuer certificate`, the job doesn't trust the issuer of Notify's certificate. The job trusts the Spilo image's CA list plus the cluster's, which OpenShift injects into the `mals-backup-notify-trusted-ca` ConfigMap. Check that its `ca-bundle.crt` key is there and includes the issuer's root.
 
 ---
 
