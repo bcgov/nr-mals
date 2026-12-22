@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { convertToLogicalModel, convertToPhysicalModel } from "./licence";
+import { convertToLogicalModel, convertToPhysicalModel, reviveLicenceDates } from "./licence";
 
 const record = {
   application_date: null,
@@ -49,5 +49,40 @@ describe("licence inspection dates", () => {
 
     expect(output.inspection_date).toBeUndefined();
     expect(output.recheck_date).toBeUndefined();
+  });
+});
+
+describe("reviveLicenceDates", () => {
+  // Routes that read a licence, convert it to the logical model and write it
+  // back (registrants, renew, create) must not hand Prisma "YYYY-MM-DD"
+  // strings, or the update fails with a 500.
+  it("turns every formatted licence date back into a Date", () => {
+    const logical = convertToLogicalModel({
+      ...record,
+      issue_date: new Date("2026-01-01T00:00:00.000Z"),
+      expiry_date: new Date("2026-12-31T00:00:00.000Z"),
+      bond_continuation_expiry_date: new Date("2027-06-30T00:00:00.000Z"),
+      inspection_date: new Date("2026-03-15T00:00:00.000Z"),
+      recheck_date: new Date("2028-03-15T00:00:00.000Z"),
+    });
+
+    const revived = reviveLicenceDates(logical);
+    const payload = convertToPhysicalModel(revived, true);
+
+    ["issue_date", "expiry_date", "bond_continuation_expiry_date", "inspection_date", "recheck_date"].forEach(
+      (column) => expect(payload[column]).toBeInstanceOf(Date),
+    );
+    expect(payload.inspection_date.toISOString()).toBe("2026-03-15T00:00:00.000Z");
+    expect(payload.recheck_date.toISOString()).toBe("2028-03-15T00:00:00.000Z");
+  });
+
+  it("leaves unset dates null and does not modify its input", () => {
+    const logical = convertToLogicalModel(record);
+    const revived = reviveLicenceDates(logical);
+
+    expect(revived.inspectionDate).toBeNull();
+    expect(revived.recheckDate).toBeNull();
+    expect(revived.issuedOnDate).toBeNull();
+    expect(revived).not.toBe(logical);
   });
 });
