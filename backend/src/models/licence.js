@@ -394,8 +394,30 @@ function convertToAssociatedLicencePhysicalModel(input, update) {
   return output;
 }
 
+// convertToLogicalModel formats date columns as "YYYY-MM-DD" strings, which
+// Prisma rejects for DateTime fields. Any route that reads a licence, converts
+// it to the logical model and writes it back must turn them into Dates again.
+const LICENCE_LOGICAL_DATE_FIELDS = [
+  "issuedOnDate",
+  "expiryDate",
+  "bondContinuationExpiryDate",
+  "inspectionDate",
+  "recheckDate",
+];
+
+function reviveLicenceDates(logical, fields = LICENCE_LOGICAL_DATE_FIELDS) {
+  const revived = { ...logical };
+  fields.forEach((field) => {
+    if (revived[field] !== null && revived[field] !== undefined) {
+      revived[field] = new Date(revived[field]);
+    }
+  });
+  return revived;
+}
+
 module.exports = {
   convertToPhysicalModel,
+  reviveLicenceDates,
   convertToLogicalModel,
   convertSearchResultToLogicalModel,
   convertCertificateToLogicalModel,

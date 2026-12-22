@@ -1070,16 +1070,13 @@ router.put("/renew/:licenceId(\\d+)", async (req, res, next) => {
         });
       }
 
-      const update = licence.convertToLogicalModel(record);
+      const update = licence.reviveLicenceDates(licence.convertToLogicalModel(record));
 
       // Update issued and expiry dates
       update.issuedOnDate = issueDate;
       update.expiryDate = expiryDate;
       // on renewal, set printLicence to true
       update.printLicence = true;
-      if (update.bondContinuationExpiryDate !== null) {
-        update.bondContinuationExpiryDate = new Date(update.bondContinuationExpiryDate);
-      }
 
       // Reset some connect variables for the update
       update.licenceType = update.licenceTypeId;
@@ -1194,7 +1191,7 @@ router.put("/:licenceId(\\d+)/registrants", async (req, res, next) => {
     // FK and company names to that
 
     const updatedRecord = await findLicence(licenceId, client);
-    const updatedRecordLogical = licence.convertToLogicalModel(updatedRecord);
+    const updatedRecordLogical = licence.reviveLicenceDates(licence.convertToLogicalModel(updatedRecord));
     const recordRegistrants = updatedRecordLogical.registrants;
     recordRegistrants.sort((a, b) =>
       a.createTimestamp > b.createTimestamp ? 1 : b.createTimestamp > a.createTimestamp ? -1 : 0,
@@ -1210,13 +1207,6 @@ router.put("/:licenceId(\\d+)/registrants", async (req, res, next) => {
 
     // Update licence primary registrant id and company name columns
     updatedRecordLogical.primaryRegistrantId = newPrimaryRegistrant.id;
-
-    // Update issued and expiry dates
-    updatedRecordLogical.issuedOnDate = new Date(updatedRecordLogical.issuedOnDate);
-    updatedRecordLogical.expiryDate = new Date(updatedRecordLogical.expiryDate);
-    if (updatedRecordLogical.bondContinuationExpiryDate !== null) {
-      updatedRecordLogical.bondContinuationExpiryDate = new Date(updatedRecordLogical.bondContinuationExpiryDate);
-    }
 
     // Reset some connect variables for the update
     updatedRecordLogical.licenceType = updatedRecordLogical.licenceTypeId;
@@ -1327,19 +1317,12 @@ router.post("/", async (req, res, next) => {
 
     // Update the primary registrant id
     const updatedRecord = await findLicence(licenceId, client);
-    const updatedRecordLogical = licence.convertToLogicalModel(updatedRecord);
+    const updatedRecordLogical = licence.reviveLicenceDates(licence.convertToLogicalModel(updatedRecord));
     const { registrants } = updatedRecordLogical;
     registrants.sort((a, b) =>
       a.createTimestamp > b.createTimestamp ? 1 : b.createTimestamp > a.createTimestamp ? -1 : 0,
     );
     updatedRecordLogical.primaryRegistrantId = registrants[0].id;
-
-    // Convert dates from string to date objects
-    updatedRecordLogical.issuedOnDate = new Date(updatedRecordLogical.issuedOnDate);
-    updatedRecordLogical.expiryDate = new Date(updatedRecordLogical.expiryDate);
-    if (updatedRecordLogical.bondContinuationExpiryDate !== null) {
-      updatedRecordLogical.bondContinuationExpiryDate = new Date(updatedRecordLogical.bondContinuationExpiryDate);
-    }
 
     // Reset some connect variables for the update
     updatedRecordLogical.licenceType = updatedRecordLogical.licenceTypeId;
