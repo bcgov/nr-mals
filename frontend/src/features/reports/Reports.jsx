@@ -202,6 +202,7 @@ export default function Reports() {
                 roles={[
                   SYSTEM_ROLES.READ_ONLY,
                   SYSTEM_ROLES.USER,
+                  SYSTEM_ROLES.INSPECTOR,
                   SYSTEM_ROLES.SYSTEM_ADMIN,
                 ]}
               >
